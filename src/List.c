@@ -1,4 +1,5 @@
 #include <string.h>
+#include <stdio.h>
 #include "../include/List.h"
 
 List *init_list(List *list, const size_t type_size, const size_t init_capacity) {
@@ -30,7 +31,39 @@ int add_list(List *list, const void *item) {
     return 0;
 }
 
-int delete_list(List *list, size_t pos) {
+int insert_list(List *list, const void *item, const size_t pos) {
+    if (pos > list->count) return 1;
+
+    if (list->count == list->capacity) {
+        void *temp = realloc(list->elements, list->elem_size * list->capacity * 2);
+        if (temp == NULL) return 1;
+        list->elements = temp;
+        list->capacity = list->capacity * 2;
+    }
+
+    unsigned char *array = list->elements;
+    unsigned char *dest = array + (list->elem_size * pos);
+    unsigned char *end = array + (list->elem_size * list->count);
+    // if not inserting at the end, shift elements
+    if (dest != end) {
+        unsigned char *offset = dest + list->elem_size;
+        memmove(offset, dest, (size_t)(end-dest));
+    }
+    memcpy(dest, item, list->elem_size);
+    list->count++;
+    return 0;
+}
+
+int update_list(List *list, const void *item, const size_t pos) {
+    if (pos >= list->count) return 1;
+
+    unsigned char *array = list->elements;
+    unsigned char *dest = array + (list->elem_size * pos);
+    memcpy(dest, item, list->elem_size);
+    return 0;
+}
+
+int delete_list(List *list, const size_t pos) {
     // access out of bounds
     if (pos >= list->count) return 1;
 
@@ -61,11 +94,23 @@ int delete_list(List *list, size_t pos) {
     return 0;
 }
 
-void *get_list(List *list, size_t pos) {
+void *get_list(List *list, const size_t pos) {
     if (pos >= list->count) return NULL;
     unsigned char *array = list->elements;
     unsigned char *dest = array + (list->elem_size * pos);
     return dest;
+}
+
+void print_list(const List *list, PrintFn print_elem) {
+    const unsigned char *array = list->elements;
+    printf("[ ");
+    for (size_t i = 0; i < list->count; i++) {
+        const unsigned char *element = array + (i * list->elem_size);
+        print_elem(element);
+        if (i + 1 < list->count) printf(", ");
+    }
+    printf(" ]   ");
+    printf("{ %zu elements and %zu capacity}\n", list->count, list->capacity);
 }
 
 void free_list(List *list) {
