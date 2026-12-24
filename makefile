@@ -1,9 +1,21 @@
 CC = gcc
-CFLAGS = -Wall -Wextra -std=c11 -I./include
-TARGET = list
-SRC = $(wildcard src/*.c)
+CFLAGS = -Wall -Wextra -Wpedantic -std=c11 -I./include
 
-all: $(TARGET)
+LIB_SRC = $(wildcard src/*.c)
+HEADERS = $(wildcard include/*.h)
+TEST_SRC = $(wildcard test/*.c)
+TEST_BINS = $(patsubst test/%.c, build/%, $(TEST_SRC))
 
-$(TARGET): $(SRC)
-	$(CC) $(CFLAGS) -o $(TARGET) $(SRC)
+all: $(TEST_BINS)
+
+build/%: test/%.c $(LIB_SRC) $(HEADERS)
+	@mkdir -p build
+	$(CC) $(CFLAGS) -o $@ $< $(LIB_SRC)
+
+test: $(TEST_BINS)
+	@for bin in $(TEST_BINS); do echo "=== $$bin ==="; ./$$bin || exit 1; done
+
+clean:
+	rm -rf build
+
+.PHONY: all test clean
